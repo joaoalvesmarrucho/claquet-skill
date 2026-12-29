@@ -1,6 +1,7 @@
 """Search the bundled editor reference, or read one document by its exact ID."""
 import argparse
 import json
+import sys
 from pathlib import Path
 
 BOOK = Path(__file__).resolve().parents[1] / "references/editor.json"
@@ -13,8 +14,11 @@ def main():
     sub.add_parser("search").add_argument("words", nargs="+")
     sub.add_parser("read").add_argument("id")
     args = parser.parse_args()
-    book = json.loads(BOOK.read_text())
+    book = json.loads(BOOK.read_text(encoding="utf-8"))
     docs = book["entries"].copy()
+    # These three guides ship beside the release snapshot. Never resolve a supplied ID as a path.
+    for name in ("operating.md", "files.md", "pwst.md"):
+        docs["references/" + name] = (BOOK.parent / name).read_text(encoding="utf-8")
     for topic in docs["references/editor-workflows.json"]["topics"]:
         docs["topics/" + topic["id"]] = topic
     if args.action == "index":
@@ -39,4 +43,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if sys.platform == "win32":
+        sys.stdout.reconfigure(encoding="utf-8")
     main()

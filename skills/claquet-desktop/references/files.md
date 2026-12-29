@@ -1,4 +1,8 @@
-# Where things live on macOS
+# Where things live
+
+On Windows the portable app is the extracted `Claquet.exe`. Use `py -3 scripts/check.py --app "C:\path\to\Claquet.exe"` to identify a known build. Use the [local control guide](operating.md) to read project state and edit. Projects can live anywhere the user saves them. The default Windows data folder is `%APPDATA%\Anita`. Respect any custom data folder and use the app to manage private data.
+
+## Mac paths and shared project concepts
 
 | What the person is looking for | Where to look and how to use it |
 | --- | --- |

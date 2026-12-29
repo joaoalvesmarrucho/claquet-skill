@@ -1,13 +1,17 @@
 # Claquet Desktop skill
 
-Paste this into Claude Code, Codex or another coding assistant on your Mac:
+Use this skill to control the standalone [Claquet video editor](https://claquet.studio/) on Mac or Windows from a coding assistant. Ask it to inspect a timeline, change captions or prepare an export.
 
-> Install the Claquet Desktop skill from https://github.com/joaoalvesmarrucho/claquet-skill for this project, then check if Claquet is up to date on my Mac.
+**Editing inside VS Code?** Install [Claquet Connect](https://marketplace.visualstudio.com/items?itemName=claquet-studio.claquet) from Extensions. You can skip the desktop skill. Choose the video in the Claquet sidebar, then connect your assistant under **Assistants**. Enter the one-time code in the sidebar and return to the same assistant chat for edits.
 
-Or run this in your project:
+## Install for desktop editing
+
+[Download the skill workspace (1.2.5)](https://storage.googleapis.com/claquet-downloads/skills/claquet-agent-1.2.5.zip), unzip it and open the Claquet folder in your assistant. You can also install the skill in an existing project.
 
 ```sh
 npx skills add joaoalvesmarrucho/claquet-skill
 ```
 
-[Claquet website and ZIP download](https://claquet.studio/#assistant-skill)
+Open your project in the standalone app and try asking “Which video is open in Claquet Desktop? Leave the timeline unchanged.”
+
+If you use both editors, version 1.2.5 directs your assistant to stay with the video linked through Connect for VS Code requests. If the connection fails, the instructions tell the assistant to stop and ask you to check the link.

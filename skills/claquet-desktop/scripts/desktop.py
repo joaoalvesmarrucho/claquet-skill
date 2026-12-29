@@ -1,4 +1,4 @@
-"""A small client for the signed Claquet Mac app. Run with --help for commands."""
+"""Operate Claquet on Windows or Mac. Run with --help for commands."""
 import argparse
 import hashlib
 import json
@@ -10,13 +10,19 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import nullcontext
 
 from check import locate
+import win_control
+
+WINDOWS = sys.platform == "win32"
 
 SIGNER = 'anchor apple generic and identifier "studio.anita.editor" and certificate leaf[subject.OU] = "NPPHMN284B"'
 
 
-def listener(pid, port):
+def listener(pid, port, peer_port=None):
+    if WINDOWS:
+        return win_control.listener(pid, port, peer_port)
     check = subprocess.run(
         ["/usr/sbin/lsof", "-nP", "-a", "-p", str(pid), "-iTCP:" + str(port),
          "-sTCP:LISTEN", "-Fn"], capture_output=True, text=True)
@@ -24,13 +30,24 @@ def listener(pid, port):
 
 
 def start(args):
+    if not WINDOWS and sys.platform != "darwin":
+        raise ValueError("Start a local session on the Mac or Windows PC running Claquet.")
     app, _ = locate(args.app)
     if not app:
-        raise ValueError("Use check.py to locate the installed Claquet.app.")
-    subprocess.run(["/usr/bin/codesign", "--verify", "--strict", "-R=" + SIGNER, str(app)], check=True)
-    running = subprocess.run(["/usr/bin/pgrep", "-x", "Claquet"], capture_output=True)
-    if running.returncode != 1:
-        raise ValueError("Use the open window, or save and quit Claquet before starting a control session.")
+        raise ValueError("Use --app with the path to " + ("the extracted Claquet.exe." if WINDOWS else "Claquet.app."))
+    if WINDOWS:
+        exe = app
+        running = win_control.running()
+    else:
+        exe = app / "Contents/MacOS/Claquet"
+        subprocess.run(["/usr/bin/codesign", "--verify", "--strict", "-R=" + SIGNER, str(app)], check=True)
+        running = subprocess.run(["/usr/bin/pgrep", "-x", "Claquet"], capture_output=True).returncode != 1
+    if running:
+        raise ValueError(
+            "Claquet is already running. If you have its session ID, use desktop.py --session <id> inspect project. "
+            "Otherwise use desktop tools on the open window or let the user save and quit Claquet, "
+            "then run desktop.py start --project <saved-project>."
+        )
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -38,21 +55,38 @@ def start(args):
     env = {k: v for k, v in os.environ.items()
            if not k.startswith(("FILMCRAFT_", "ANITA_", "CLAQUET_", "CLIPCRAFT_"))}
     env["FILMCRAFT_CONTROL_TOKEN"] = token
-    launch = [str(app / "Contents/MacOS/Claquet"), "--control", str(port)]
+    launch = [str(exe), "--control", str(port)]
     if args.project:
         project = Path(args.project).expanduser().resolve(strict=True)
         if project.suffix.lower() not in (".clqt", ".fcproj"):
             raise ValueError("Choose a Claquet project file.")
         launch.append(str(project))
-    proc = subprocess.Popen(launch, env=env, start_new_session=True, stdin=subprocess.DEVNULL,
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    for _ in range(80):
+    options = (dict(cwd=exe.parent, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
+               if WINDOWS else dict(start_new_session=True))
+    with win_control.verified_launch(exe) if WINDOWS else nullcontext():
+        proc = subprocess.Popen(launch, env=env, stdin=subprocess.DEVNULL,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **options)
+    state = dict(pid=proc.pid, port=port, token=token)
+    if WINDOWS:
+        state["started"] = win_control.process_start(proc.pid)
+    deadline = time.monotonic() + (60 if WINDOWS else 20)
+    while time.monotonic() < deadline:
         if proc.poll() is not None:
             raise ValueError("Claquet exited before opening its control channel.")
         if listener(proc.pid, port):
+            if WINDOWS:
+                # The native listener starts before the first frame. Retry only this read.
+                try:
+                    call(state, "ui.inspect")
+                except ValueError as exc:
+                    if "still starting" not in str(exc):
+                        raise
+                    time.sleep(0.25)
+                    continue
+                return {"session": win_control.store(state), "finish": "Quit Claquet normally when finished."}
             directory = Path(tempfile.mkdtemp(prefix="claquet-desktop-"))
             with open(directory / "session", "x", opener=lambda p, f: os.open(p, f, 0o600)) as f:
-                json.dump(dict(pid=proc.pid, port=port, token=token), f)
+                json.dump(state, f)
             return {"session": str(directory), "finish": "Quit Claquet normally when finished."}
         time.sleep(0.25)
     raise ValueError("The control channel did not open. Check the app window before retrying.")
@@ -61,7 +95,7 @@ def start(args):
 def call(state, method, params=None):
     port = state["port"]
     with socket.create_connection(("127.0.0.1", port), timeout=10) as sock:
-        if not listener(state["pid"], port):
+        if not listener(state["pid"], port, sock.getsockname()[1]):
             raise ValueError("The original Claquet session is unavailable.")
         sock.settimeout(65)
         request = dict(id=1, token=state["token"], method=method, params=params or {})
@@ -157,10 +191,10 @@ def drive(state, args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--session", type=Path, help="Private directory returned by start")
+    parser.add_argument("--session", help="Session returned by start")
     actions = parser.add_subparsers(dest="action", required=True)
     launch = actions.add_parser("start")
-    launch.add_argument("--app")
+    launch.add_argument("--app", help="Path to Claquet.app or the extracted Claquet.exe")
     launch.add_argument("--project")
     actions.add_parser("inspect").add_argument("what", choices=["project", "sequence"])
     search = actions.add_parser("commands")
@@ -177,7 +211,12 @@ def main():
         return start(args)
     if args.session is None:
         parser.error("--session is required for this action")
-    directory = args.session.resolve(strict=True)
+    if WINDOWS:
+        state = win_control.load(args.session, forget=args.action == "forget")
+        if args.action == "forget":
+            return {"forgotten": True, "finish": "Quit Claquet to close its listener."}
+        return drive(state, args)
+    directory = Path(args.session).resolve(strict=True)
     if (directory.parent != Path(tempfile.gettempdir()).resolve()
             or not directory.name.startswith("claquet-desktop-")
             or directory.stat().st_uid != os.getuid() or directory.stat().st_mode & 0o077):
@@ -194,6 +233,9 @@ def main():
 
 if __name__ == "__main__":
     try:
+        if WINDOWS:
+            sys.stdin.reconfigure(encoding="utf-8-sig")
+            sys.stdout.reconfigure(encoding="utf-8")
         print(json.dumps(main(), ensure_ascii=False))
     except (ValueError, KeyError, OSError, subprocess.SubprocessError) as exc:
         sys.exit(str(exc))

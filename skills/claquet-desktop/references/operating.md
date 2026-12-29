@@ -1,14 +1,41 @@
 # Operate the editor
 
+## Standalone app only
+
+For a one-time link code, a VS Code timeline or a Claquet Connect session, follow [Choose the editor](../SKILL.md#choose-the-editor-before-using-tools). Stop here even if the MCP tools are missing. These helpers start a separate desktop session and cannot read unsaved VS Code changes.
+
+For an explicit standalone request, use only the project the user identified. If the open project differs, ask them to select the right one. Never open a second writer on a file still being edited in VS Code.
+
+Use the paths below from the skill folder. If your working directory is the project, prefix each script path with the installed skill directory, for example `.agents/skills/claquet-desktop/`. Start with `check.py` without `--app`. On Windows it checks common install locations and extracted builds on the Desktop and in Downloads. `--app .` restricts the check to the working folder.
+
+Reuse the session ID returned by your own previous `desktop.py start` if available. If commands run in separate terminals, pass the returned ID to each call. If the terminal loses output, confirm the session and inspect the project before repeating an edit. A running process alone gives no information about account permissions or an existing session.
+
 ## An already-open window
 
-Use the assistant's existing desktop tools with the visible Claquet window. Confirm its project and selection, then use menus, panels, the timeline or the AI composer as appropriate. If the host cannot see or operate this Mac, give the user the specific native action or a paste-ready prompt and distinguish guidance from execution.
+Use the assistant's existing desktop tools with the visible Claquet window. Confirm its project and selection, then use menus, panels, the timeline or the AI composer as appropriate. If the host cannot see or operate the editor, give the user the specific native action or a paste-ready prompt and distinguish guidance from execution.
 
-## A local shell
+## A local shell on Mac or Windows
 
-The helpers use Python's standard library and macOS utilities. From the skill folder run `python3 scripts/desktop.py start`, optionally with `--app "/path/to/Claquet.app"` and/or `--project "/path/to/Film.clqt"`. It launches the signed app with its ordinary input and recovery controls. An already-running app started from Finder has no listener by default. Use its window or let the user save and quit before starting a controlled session. Never force a restart.
+Run the helper from this skill’s folder. A normal launch from Finder or Explorer has no control session. Use the existing window if possible or let the user save and quit before starting a controlled session. Never force a restart. Add `--project` with the path to a .clqt or .fcproj file to open that edit at launch.
 
-The output gives a private session **directory**. In the examples, replace `/path/from/start` with that path. The helper checks which process owns the loopback listener and reads its temporary credential internally. Keep the session file private. Multiple shell invocations on this Mac can reuse the directory.
+On Windows, extract the app ZIP first. Use PowerShell and Python 3.9 or later. If `py` is missing, use `python` with Python 3. Use UTF-8 for piped JSON and text.
+
+```powershell
+py -3 scripts/check.py
+$session = (py -3 scripts/desktop.py start | ConvertFrom-Json).session
+if (!$session) { throw 'Check the start result before continuing.' }
+py -3 scripts/desktop.py --session $session inspect project
+py -3 scripts/desktop.py --session $session inspect sequence
+py -3 scripts/desktop.py --session $session commands "marker"
+```
+
+For a portable copy outside the usual folders or multiple installations, pass `--app "C:\path\to\Claquet.exe"` to both `check.py` and `desktop.py start`. The client checks the executable against the release hashes bundled with the skill. For an unknown build, check the app and skill versions before retrying. Never skip verification. The returned session ID names an entry in Windows Credential Manager for this sign-in. Use the same ID and sign-in for subsequent commands.
+
+To edit an existing project use `desktop.py start --project "path-to-saved-project.clqt"` in place of the bare start above. Inspect the bin and sequence before editing. Tools such as `placeClips` belong to the in-app agent. For direct control, search the live `commands` registry for the operation you need, for example `timeline.place` for a bin item in an existing sequence. Check its availability, parameters and target, then inspect the resulting timeline.
+
+On Mac, run `python3 scripts/desktop.py start`, optionally with `--app "/path/to/Claquet.app"`. The helper checks the signature and returns a private session directory. Keep it private.
+
+The remaining examples use Mac shell syntax. On Windows, substitute `py -3` and the session ID above. Both clients check the connection owner before sending requests. Keep the credential inside the helper.
 
 ```sh
 python3 scripts/desktop.py --session "/path/from/start" inspect project
