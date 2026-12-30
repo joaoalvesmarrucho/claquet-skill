@@ -6,7 +6,7 @@ Use this skill to control the standalone [Claquet video editor](https://claquet.
 
 ## Install for desktop editing
 
-[Download the skill workspace (1.2.6)](https://storage.googleapis.com/claquet-downloads/skills/claquet-agent-1.2.6.zip), unzip it and open the Claquet folder in your assistant. You can also install the skill in an existing project.
+[Download the skill workspace (1.2.7)](https://storage.googleapis.com/claquet-downloads/skills/claquet-agent-1.2.7.zip), unzip it and open the Claquet folder in your assistant. You can also install the skill in an existing project.
 
 ```sh
 npx skills add joaoalvesmarrucho/claquet-skill
@@ -14,6 +14,6 @@ npx skills add joaoalvesmarrucho/claquet-skill
 
 Open your project in the standalone app and try asking “Which video is open in Claquet Desktop? Leave the timeline unchanged.”
 
-Version 1.2.6 recognizes the Windows 1.0.6 preview and includes the latest offline editing guide. Windows may block the unsigned preview.
+Version 1.2.7 recognizes the Windows 1.0.7 preview and includes the latest offline editing guide. Windows may block the unsigned preview.
 
 If you use both editors, the skill directs your assistant to stay with the video linked through Connect for VS Code requests. If the connection fails, the instructions tell the assistant to stop and ask you to check the link.
