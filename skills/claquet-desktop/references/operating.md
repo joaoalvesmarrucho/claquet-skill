@@ -54,7 +54,11 @@ Check the marker's position and name. Some actions open a native dialog or start
 
 ## Claquet, Max and BYOK
 
-Use `mode claquet`, `mode max` or `mode byok` with the same session argument, or use the service picker in the sidebar. Read its visible result. A disabled option, sign-in page or permission dialog is an intermediate state. For account pairing, the user signs in via the browser and checks the matching code. For Max, let the person decide the remembered full-access permission and any separate terminal grant in the native dialog.
+Use `mode claquet`, `mode max` or `mode byok` with the same session argument, or use the service picker in the sidebar. Read its visible result. A disabled option, sign-in page or permission dialog is an intermediate state. For account pairing, the user signs in via the browser and checks the matching code. The person chooses permissions from the menu next to **+** in the chat footer. The choice applies to this account on this computer.
+
+In Claquet 1.0.8, **Ask for approval** asks once per request for web research and separately for computer searches. **Approve for me** is the default and allows both automatically. Both modes ask before opening another app or running each terminal command where supported. **Full access** allows these actions automatically. Respect a refusal and leave the permission mode unchanged. If web research is declined, do not search the computer for substitutes.
+
+For a visual review, ask the native agent to show the references in the conversation before editing. When available, `showMedia` presents up to eight project items or search previews. A question can attach up to two previews to each choice. Wait for the person's answer. Displaying a thumbnail alone does not analyse the image, verify its reuse terms or import it.
 
 For requested BYOK setup, `keys` opens Settings → API keys. Check the account's entitlement in the app. The user selects the provider, enters their key in the native masked field and clicks Connect. They can then select a model from the provider's returned list. Connecting checks the provider; model use is billed by that provider. Keys stay in app memory until disconnect or quit. Never request a key through chat, shell arguments, environment dumps, screenshots or clipboard reads. Setup is complete when the connected provider and available model are visible. Sending a test message is a separate paid action.
 
