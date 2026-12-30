@@ -2,7 +2,7 @@
 name: claquet-desktop
 description: Explain or set up the standalone Claquet video editor on Mac or Windows. Operate it for explicit desktop requests about projects, media, editing, sound, captions, export or its AI agents. For Claquet Connect, VS Code timelines and one-time link codes use only the Claquet Connect MCP tools. Never fall back to desktop control.
 metadata:
-  version: "1.2.7"
+  version: "1.2.8"
 ---
 # Work with Claquet
 

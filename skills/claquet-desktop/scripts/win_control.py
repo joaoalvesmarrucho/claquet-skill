@@ -15,6 +15,7 @@ import subprocess
 # The executable inside the published x64 ZIP. Never trust a checksum supplied by the
 # installation itself. Keep previously supported builds here on each skill release.
 BUILDS = {
+    "81ad03e2c137463b01b56740b13c00b4688928d442ce9c59db684dc27727793b": "1.0.8",
     "7908a7cf5fa13b3a094f5d1f966e2fd303989a0c794a1740f4b5b5a93377dde0": "1.0.7",
     "db06553e6c615ec4da661fe2dba09723bc8a4967a2702671f54b8ae6bd60bb33": "1.0.6",
     "f7fdc5bf3e78cfe7781f404f96a3d2cac5faab0787461d3dab159d8dd16350f7": "1.0.4",
